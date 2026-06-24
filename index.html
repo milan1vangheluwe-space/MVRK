@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MVRK Wedstrijdbladen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#fff;--bg2:#f8f7f4;--bg3:#f1f0ec;--text:#1a1a18;--text2:#6b6a65;--text3:#9b9a96;--border:#e2e1dc;--border2:#d0cfc9;--blue:#2563eb;--blue-bg:#eff6ff;--blue-txt:#1d4ed8;--green:#16a34a;--green-bg:#f0fdf4;--green-txt:#15803d;--amber:#d97706;--amber-bg:#fffbeb;--amber-txt:#b45309;--red:#dc2626;--red-bg:#fef2f2;--red-txt:#b91c1c;--r:8px;--rl:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;background:var(--bg2);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--text);line-height:1.5}
+.app{max-width:1120px;margin:0 auto;padding:16px}
+/* TOPBAR */
+.topbar{background:var(--blue);border-radius:var(--rl);padding:12px 18px;display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.topbar-icon{width:36px;height:36px;background:rgba(255,255,255,.18);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex-shrink:0}
+.topbar-info{flex:1;min-width:0}
+.topbar-title{color:#fff;font-size:16px;font-weight:700}
+.topbar-sub{color:rgba(255,255,255,.75);font-size:12px;margin-top:1px}
+.topbar-acts{display:flex;gap:5px;flex-wrap:wrap}
+.tbtn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:var(--r);background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:background .15s}
+.tbtn:hover{background:rgba(255,255,255,.28)}
+.tbtn.danger{background:rgba(220,38,38,.25);border-color:rgba(220,38,38,.5)}
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:var(--rl);padding:4px;margin-bottom:18px;overflow-x:auto}
+.tab{flex:1;min-width:70px;padding:8px 5px;border:none;background:none;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);border-radius:var(--r);display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;transition:all .15s}
+.tab.active{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tab:hover:not(.active){background:rgba(255,255,255,.5);color:var(--text)}
+/* SECTIONS */
+.section{display:none}.section.active{display:block}
+/* CARDS */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px;margin-bottom:14px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+/* FORM */
+.fg{margin-bottom:12px}
+label.lbl{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 11px;border:1.5px solid var(--border2);border-radius:var(--r);font-size:13px;color:var(--text);background:#fff;outline:none;transition:border .15s;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px solid var(--border2);border-radius:var(--r);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--text);transition:all .15s;font-family:inherit}
+.btn:hover{background:var(--bg3)}.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn-primary:hover{background:#1d4ed8}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}.btn-success:hover{background:#15803d}
+.btn-danger{background:var(--red-bg);color:var(--red-txt);border-color:#fca5a5}.btn-danger:hover{background:#fee2e2}
+.btn-sm{padding:5px 11px;font-size:12px}.btn-xs{padding:3px 7px;font-size:11px}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.bg{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+.br{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.ba{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+.bb{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.bgr{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+/* METRIC */
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;text-align:center}
+.metric-val{font-size:24px;font-weight:700;color:var(--blue);display:block}
+.metric-lbl{font-size:11px;color:var(--text2);margin-top:2px;display:block}
+/* TABLE */
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 11px;background:var(--bg3);border-bottom:2px solid var(--border);color:var(--text2);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+td{padding:7px 11px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg2)}
+.schor-row td{background:#fef2f2!important}
+/* LAYOUT */
+.two-col{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:start}
+.sidebar-card{background:#fff;border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}
+.team-list{max-height:480px;overflow-y:auto}
+.team-item{padding:8px 13px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;border-bottom:1px solid var(--border);transition:background .1s}
+.team-item:last-child{border-bottom:none}
+.team-item:hover{background:var(--blue-bg)}
+.team-item.selected{background:var(--blue);color:#fff}
+/* ALERTS */
+.notice{background:var(--blue-bg);border:1px solid #bfdbfe;color:var(--blue-txt);border-radius:var(--r);padding:10px 13px;font-size:13px;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.warn-box{background:var(--amber-bg);border:1px solid #fde68a;color:var(--amber-txt);border-radius:var(--r);padding:9px 13px;font-size:13px;margin-bottom:7px}
+.suc-box{background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green-txt);border-radius:var(--r);padding:9px 13px;font-size:13px;margin-bottom:7px}
+.err-text{color:var(--red-txt);font-size:12px;margin-top:4px;font-weight:600}
+/* MISC */
+.divider{height:1px;background:var(--border);margin:14px 0}
+.empty-state{text-align:center;padding:36px 20px;color:var(--text3)}
+.empty-state .big-icon{font-size:36px;display:block;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.player-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--border)}
+.player-row:last-child{border-bottom:none}
+/* AUTOCOMPLETE */
+.ac-wrap{position:relative}
+.ac-drop{position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid var(--blue);border-top:none;border-radius:0 0 var(--r) var(--r);max-height:180px;overflow-y:auto;z-index:200;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.ac-item{padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border)}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.sel{background:var(--blue-bg);color:var(--blue-txt)}
+/* SPEELDAG GROUPS */
+.sg-header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;margin-bottom:4px;transition:background .15s}
+.sg-header:hover{background:var(--border)}
+.sg-toggle{margin-left:auto;font-size:12px;transition:transform .2s}
+.sg-toggle.open{transform:rotate(180deg)}
+.sg-body{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:8px;display:none}
+.sg-body.open{display:block}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:var(--rl);padding:22px;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.modal-close{background:none;border:none;cursor:pointer;font-size:20px;color:var(--text3);line-height:1}
+.modal-close:hover{color:var(--text)}
+/* CONFIG */
+.cfg-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.cfg-section-title{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--blue-txt)}
+.cfg-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.cfg-row:last-child{margin-bottom:0}
+.cfg-lbl{flex:1;font-size:13px;color:var(--text2)}
+.cfg-input{width:80px;text-align:center;padding:6px 8px}
+.cfg-unit{font-size:12px;color:var(--text3);white-space:nowrap}
+/* PRINT WB */
+.wb-preview{background:#fff;border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:10px}
+.wb-hbar{background:var(--blue);color:#fff;padding:9px 13px;display:grid;grid-template-columns:1fr 1fr}
+.wb-ibar{background:var(--bg3);padding:4px 13px;display:grid;grid-template-columns:1fr 1fr;font-size:12px;border-bottom:1px solid var(--border)}
+.wb-teams{display:flex}
+.wb-team{flex:1;min-width:0;padding:7px 11px}
+.wb-team:first-child{border-right:1px solid var(--border)}
+.wb-team-hdr{font-weight:700;font-size:12px;color:var(--blue-txt);padding-bottom:4px;border-bottom:2px solid var(--blue);margin-bottom:3px}
+.wb-col-hdr{display:flex;gap:2px;font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;padding:2px 0 3px;border-bottom:1px solid var(--border);margin-bottom:1px}
+.wb-pr{display:flex;gap:2px;padding:2px 0;border-bottom:1px solid #f4f3ef;font-size:11px;align-items:center}
+.wb-pr:last-child{border-bottom:none}
+.wb-pname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-pname.sch{text-decoration:line-through;color:var(--red-txt)}
+.wb-pcol{width:20px;text-align:center;color:var(--text3);font-size:10px}
+.wb-pfooter{background:var(--bg3);padding:6px 13px;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;font-size:11px;color:var(--text2);border-top:1px solid var(--border)}
+/* SAVE DOT */
+.save-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:4px}
+@media(max-width:640px){
+  .two-col{grid-template-columns:1fr}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .tab .tab-lbl{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-icon">&#9917;</div>
+  <div class="topbar-info">
+    <div class="topbar-title">MVRK Wedstrijdbladen</div>
+    <div class="topbar-sub" id="subtitle">Bezig met laden...</div>
+  </div>
+  <div class="topbar-acts" id="top-acts">
+    <span style="color:rgba(255,255,255,.75);font-size:11px;display:flex;align-items:center;margin-right:4px">
+      <span class="save-dot" id="save-dot"></span><span id="save-txt">Opgeslagen</span>
+    </span>
+    <button class="tbtn" onclick="exportExcel()">&#128196; Excel</button>
+    <button class="tbtn" onclick="exportJSON()">&#128229; Backup</button>
+    <button class="tbtn" onclick="document.getElementById('restore-inp').click()">&#128228; Herstel</button>
+    <button class="tbtn danger" onclick="showReset()">&#9888; Reset</button>
+    <input type="file" id="restore-inp" accept=".json" style="display:none" onchange="restoreBackup(this)">
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('dashboard')" id="tb-dashboard"><span>&#127968;</span><span class="tab-lbl">Dashboard</span></button>
+  <button class="tab" onclick="showTab('import')" id="tb-import"><span>&#128196;</span><span class="tab-lbl">Import</span></button>
+  <button class="tab" onclick="showTab('ploegen')" id="tb-ploegen"><span>&#127944;</span><span class="tab-lbl">Ploegen</span></button>
+  <button class="tab" onclick="showTab('spelers')" id="tb-spelers"><span>&#128101;</span><span class="tab-lbl">Spelers</span></button>
+  <button class="tab" onclick="showTab('wedstrijden')" id="tb-wedstrijden"><span>&#128197;</span><span class="tab-lbl">Wedstrijden</span></button>
+  <button class="tab" onclick="showTab('kaarten')" id="tb-kaarten"><span>&#127183;</span><span class="tab-lbl">Kaarten</span></button>
+  <button class="tab" onclick="showTab('schorsingen')" id="tb-schorsingen"><span>&#128683;</span><span class="tab-lbl">Schorsingen</span></button>
+  <button class="tab" onclick="showTab('genereren')" id="tb-genereren"><span>&#128424;</span><span class="tab-lbl">Genereren</span></button>
+  <button class="tab" onclick="showTab('config')" id="tb-config"><span>&#9881;</span><span class="tab-lbl">Regels</span></button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="section active" id="tab-dashboard">
+  <div id="dash-empty" class="card" style="display:none">
+    <div class="empty-state">
+      <span class="big-icon">&#128196;</span>
+      <p style="font-weight:700;font-size:15px;margin-bottom:8px">Welkom bij MVRK Wedstrijdbladen</p>
+      <p style="color:var(--text2);margin-bottom:14px">Importeer je Excel om te starten. Alles wordt daarna automatisch opgeslagen.</p>
+      <button class="btn btn-primary" onclick="showTab('import')">&#128196; Ga naar Import</button>
+    </div>
+  </div>
+  <div id="dash-content">
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <select id="dash-reeks-filter" style="width:180px" onchange="renderDashboard()"><option value="">Alle reeksen</option></select>
+      <select id="dash-datum-filter" style="width:160px" onchange="renderDashboard()"><option value="">Alle speeldagen</option></select>
+    </div>
+    <div class="g4" id="dash-metrics" style="margin-bottom:14px"></div>
+    <div class="g2" style="margin-bottom:14px">
+      <div class="card"><div class="card-title">&#128197; Volgende wedstrijden</div><div id="dash-next"></div></div>
+      <div class="card"><div class="card-title">&#128683; Actieve schorsingen</div><div id="dash-schor"></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-title">&#127183; Recente kaarten</div><div id="dash-cards"></div></div>
+      <div class="card"><div class="card-title">&#128202; Kaarten per reeks</div><div id="dash-stats"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT -->
+<div class="section" id="tab-import">
+  <div class="card">
+    <div class="card-title">&#128228; Excel importeren</div>
+    <div class="notice"><span style="font-size:16px;flex-shrink:0">&#8505;</span>
+      <span>Importeer <strong>Input_Wedstrijdbladen.xlsx</strong> (SPELERSLIJST + WEDSTRIJDEN) of <strong>BestandKurt</strong>-formaat (Resultaten). Na import wordt alles automatisch opgeslagen.</span>
+    </div>
+    <div style="border:2px dashed var(--border2);border-radius:var(--rl);padding:32px;text-align:center;cursor:pointer;background:var(--bg2);transition:all .2s"
+      onclick="document.getElementById('xl-inp').click()"
+      ondragover="event.preventDefault();this.style.borderColor='var(--blue)'"
+      ondragleave="this.style.borderColor='var(--border2)'"
+      ondrop="event.preventDefault();this.style.borderColor='var(--border2)';handleDrop(event)">
+      <div style="font-size:38px;margin-bottom:8px">&#128196;</div>
+      <p style="font-weight:700;font-size:14px;margin-bottom:4px">Klik of sleep Excel-bestand hier</p>
+      <p style="font-size:12px;color:var(--text2)">Beide formaten worden automatisch herkend</p>
+    </div>
+    <input type="file" id="xl-inp" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)">
+  </div>
+  <div id="import-res" style="display:none">
+    <div class="card">
+      <div class="card-title">&#10003; Import geslaagd</div>
+      <div class="g3" id="import-metrics" style="margin-bottom:12px"></div>
+      <div id="import-errs"></div>
+    </div>
+  </div>
+  <div class="card" id="reset-import-card" style="display:none">
+    <div class="card-title" style="color:var(--red-txt)">&#9888; Nieuw seizoen starten</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Wis alle data en start opnieuw met een nieuwe Excel import.</p>
+    <button class="btn btn-danger" onclick="showReset()">&#9888; Alle data wissen</button>
+  </div>
+</div>
+
+<!-- PLOEGEN -->
+<div class="section" id="tab-ploegen">
+  <div class="two-col">
+    <div>
+      <div class="sidebar-card">
+        <div style="padding:9px 11px;border-bottom:1px solid var(--border)">
+          <input type="text" id="team-search" placeholder="Zoek ploeg..." oninput="filterTeams()" style="width:100%">
+        </div>
+        <div class="team-list" id="team-list"></div>
+      </div>
+    </div>
+    <div>
+      <div id="team-placeholder" class="card empty-state">
+        <span class="big-icon">&#8592;</span>
+        <p style="font-weight:600;margin-bottom:4px">Selecteer een ploeg</p>
+        <p style="font-size:12px">Klik links op een ploegnaam</p>
+      </div>
+      <div id="team-detail" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="font-size:15px;font-weight:700" id="team-name"></h3>
+              <div id="team-count" style="margin-top:3px"></div>
+            </div>
+          </div>
+          <div id="team-violations"></div>
+          <div id="players-list" style="margin-bottom:12px"></div>
+          <div class="divider"></div>
+          <label class="lbl">Speler toevoegen</label>
+          <div class="ac-wrap">
+            <input type="text" id="new-player" placeholder="Naam zoeken of intypen..." oninput="acFilter()" onkeydown="acKey(event)" onblur="setTimeout(acHide,200)" style="width:100%">
+            <div class="ac-drop" id="ac-drop"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="addPlayer()">+ Toevoegen</button>
+          </div>
+          <div class="err-text" id="add-err"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SPELERS -->
+<div class="section" id="tab-spelers">
+  <div class="card">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input type="text" id="spl-search" placeholder="Zoek op naam..." style="flex:1;min-width:150px" oninput="renderSpelers()">
+      <select id="spl-filter" style="width:180px" onchange="renderSpelers()">
+        <option value="all">Alle spelers</option>
+        <option value="geschorst">Geschorst</option>
+        <option value="kaarten">Met kaarten</option>
+        <option value="meerdere">Meerdere ploegen</option>
+      </select>
+      <select id="spl-reeks" style="width:160px" onchange="renderSpelers()"><option value="">Alle reeksen</option></select>
+    </div>
+    <div class="g3" id="spl-stats" style="margin-bottom:12px"></div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Naam</th><th>Ploegen</th><th style="width:80px">Geel</th><th style="width:80px">Rood</th><th style="width:110px">Status</th><th style="width:130px">Geschorst t/m</th></tr></thead>
+        <tbody id="spl-body"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Geen data geladen</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- WEDSTRIJDEN -->
+<div class="section" id="tab-wedstrijden">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin-bottom:0">&#128197; Wedstrijden</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="m-search" placeholder="Zoek..." style="width:160px" oninput="renderMatches()">
+        <select id="m-reeks" style="width:150px" onchange="renderMatches()"><option value="">Alle reeksen</option></select>
+        <select id="m-zaal" style="width:140px" onchange="renderMatches()"><option value="">Alle zalen</option></select>
+        <button class="btn btn-primary btn-sm" onclick="openMatchModal(null)">+ Nieuw</button>
+      </div>
+    </div>
+    <div id="match-groups"></div>
+  </div>
+</div>
+
+<!-- KAARTEN -->
+<div class="section" id="tab-kaarten">
+  <div class="card">
+    <div class="card-title">&#127183; Kaart registreren</div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="fg"><label class="lbl">Wedstrijd</label><select id="k-match" onchange="updateKSpelers()"><option value="">— kies —</option></select></div>
+      <div class="fg"><label class="lbl">Speler</label><select id="k-speler"><option value="">— kies —</option></select></div>
+    </div>
+    <div class="g2" style="margin-bottom:4px">
+      <div class="fg"><label class="lbl">Kaarttype</label>
+        <select id="k-type"><option value="geel">Gele kaart</option><option value="rood">Rode kaart</option><option value="geel_rood">Geel + Rood (zelfde match)</option></select>
+      </div>
+      <div class="fg" style="display:flex;flex-direction:column;justify-content:flex-end">
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="registreerKaart()">+ Registreer</button>
+      </div>
+    </div>
+    <div class="err-text" id="k-err"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin-bottom:0">&#128203; Alle kaarten</div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="k-filter" placeholder="Zoek speler..." style="width:140px" oninput="renderKaarten()">
+        <select id="k-mfilter" style="width:180px" onchange="renderKaarten()"><option value="">Alle wedstrijden</option></select>
+      </div>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th style="width:65px">Match</th><th style="width:80px">Datum</th><th>Speler</th><th>Ploeg</th><th style="width:90px">Kaart</th><th>Schorsing</th><th style="width:40px"></th></tr></thead>
+        <tbody id="k-body"><tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text3)">Geen kaarten</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SCHORSINGEN -->
+<div class="section" id="tab-schorsingen">
+  <div class="card">
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <input type="text" id="s-search" placeholder="Zoek speler of ploeg..." style="flex:1;min-width:150px" oninput="renderSchorsingen()">
+      <select id="s-filter" style="width:200px" onchange="renderSchorsingen()">
+        <option value="all">Alle spelers</option>
+        <option value="active">Momenteel geschorst</option>
+        <option value="history">Spelers met kaarten</option>
+      </select>
+    </div>
+    <div class="g3" id="s-stats" style="margin-bottom:14px"></div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Speler</th><th>Ploegen</th><th style="width:85px">Gele k.</th><th style="width:75px">Rode k.</th><th style="width:110px">Status</th><th style="width:130px">T/m speeldag</th></tr></thead>
+        <tbody id="s-body"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Geen data</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- GENEREREN -->
+<div class="section" id="tab-genereren">
+  <div class="card">
+    <div class="card-title">&#128203; Selectie</div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg"><label class="lbl">Speeldag</label><select id="g-datum" onchange="renderPreview()"><option value="">Alle data</option></select></div>
+      <div class="fg"><label class="lbl">Reeks</label><select id="g-reeks" onchange="renderPreview()"><option value="">Alle reeksen</option></select></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="printWB()">&#128424; Afdrukken / PDF</button>
+      <button class="btn btn-success" onclick="exportCSV()">&#128196; CSV</button>
+      <span class="chip" id="g-cnt">0 bladen</span>
+    </div>
+  </div>
+  <div id="preview-area"></div>
+</div>
+
+<!-- CONFIG -->
+<div class="section" id="tab-config">
+  <div class="card">
+    <div class="card-title">&#9881; Kaart- en schorsingsregels (MVRK Art. 254)</div>
+    <div class="notice"><span style="font-size:15px;flex-shrink:0">&#8505;</span>
+      <span>Wijzig de schorsingsregels voor dit seizoen. Klik op <strong>Opslaan</strong> om toe te passen op alle bestaande kaarten.</span>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-section-title">&#128308; Rode kaart</div>
+      <div class="cfg-row"><span class="cfg-lbl">Directe rode kaart → schorsing</span><input class="cfg-input" type="number" min="1" max="99" id="cfg-rood" value="3"><span class="cfg-unit">speeldagen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl">2de rode kaart → schorsing</span><input class="cfg-input" type="number" min="1" max="99" id="cfg-rood2" value="6"><span class="cfg-unit">speeldagen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl" style="color:var(--red-txt)">3de rode kaart → uitsluiting rest seizoen (vast)</span><span class="cfg-unit" style="color:var(--red-txt)">&#128683;</span></div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-section-title">&#129001;&#128308; 2x Geel in 1 match</div>
+      <div class="cfg-row"><span class="cfg-lbl">2x geel in dezelfde match → schorsing</span><input class="cfg-input" type="number" min="1" max="99" id="cfg-gr" value="2"><span class="cfg-unit">speeldagen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl" style="font-size:12px;color:var(--text3)">Opmerking: gele kaart wordt ook geregistreerd naast de rode</span></div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-section-title">&#129001; Gele kaarten (opeenstapeling)</div>
+      <div class="cfg-row"><span class="cfg-lbl">Drempel 1: bij precies <input class="cfg-input" type="number" min="1" max="99" id="cfg-g3t" value="3" style="width:55px;display:inline-block"> gele kaarten</span><input class="cfg-input" type="number" min="1" max="99" id="cfg-g3d" value="2"><span class="cfg-unit">speeldagen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl">Drempel 2: bij precies <input class="cfg-input" type="number" min="1" max="99" id="cfg-g5t" value="5" style="width:55px;display:inline-block"> gele kaarten</span><input class="cfg-input" type="number" min="1" max="99" id="cfg-g5d" value="3"><span class="cfg-unit">speeldagen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl">Drempel 3: bij precies <input class="cfg-input" type="number" min="1" max="99" id="cfg-g7t" value="7" style="width:55px;display:inline-block"> gele kaarten</span><input class="cfg-input" type="number" min="1" max="99" id="cfg-g7d" value="5"><span class="cfg-unit">speeldagen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl">Vanaf <input class="cfg-input" type="number" min="1" max="99" id="cfg-gmax" value="8" style="width:55px;display:inline-block"> gele kaarten</span><span class="cfg-unit" style="color:var(--red-txt)">Rest seizoen</span></div>
+      <div class="cfg-row"><span class="cfg-lbl" style="font-size:12px;color:var(--text3)">Art. 254.4: Gele kaarten blijven staan na schorsing</span></div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-section-title">&#128260; Cumulatieve regel (Art. 254.6)</div>
+      <div class="cfg-row"><span class="cfg-lbl">Extra dag bij gele schorsing ná rode kaart</span><input class="cfg-input" type="number" min="0" max="10" id="cfg-extra" value="1"><span class="cfg-unit">extra dag</span></div>
+      <div class="cfg-row"><span class="cfg-lbl" style="font-size:12px;color:var(--text3)">Bijv: 3 gele na rood = normaal 2 dagen + 1 extra = 3 speeldagen</span></div>
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="saveConfig()">&#10003; Opslaan &amp; herberekenen</button>
+      <button class="btn" onclick="resetConfig()">&#8635; Standaardwaarden</button>
+    </div>
+    <div class="suc-box" id="cfg-ok" style="display:none;margin-top:10px">Regels opgeslagen en schorsingen herberekend.</div>
+  </div>
+</div>
+
+<!-- MATCH MODAL -->
+<div class="modal-overlay" id="match-modal">
+  <div class="modal">
+    <div class="modal-title"><span id="modal-ttl">Wedstrijd</span><button class="modal-close" onclick="closeMatchModal()">&#10005;</button></div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Matchnummer</label><input type="text" id="m-nr" placeholder="bijv. 1103"></div>
+      <div class="fg"><label class="lbl">Reeks</label><input type="text" id="m-reeks-inp" placeholder="bijv. Eerste klasse"></div>
+    </div>
+    <div class="g3">
+      <div class="fg"><label class="lbl">Datum (DD/MM/YYYY)</label><input type="text" id="m-datum-inp" placeholder="02/03/2026"></div>
+      <div class="fg"><label class="lbl">Starttijd</label><input type="text" id="m-tijd-inp" placeholder="18:30"></div>
+      <div class="fg"><label class="lbl">Zaal</label><input type="text" id="m-zaal-inp" placeholder="Ledegem"></div>
+    </div>
+    <div class="fg"><label class="lbl">Scheidsrechter</label><input type="text" id="m-scheids-inp"></div>
+    <div class="g2">
+      <div class="fg"><label class="lbl">Thuisploeg</label><select id="m-thuis-sel" onchange="syncMSpelers('thuis')"><option value="">— kies —</option></select></div>
+      <div class="fg"><label class="lbl">Uitploeg</label><select id="m-uit-sel" onchange="syncMSpelers('uit')"><option value="">— kies —</option></select></div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div>
+        <label class="lbl">Spelers thuis <span id="thuis-cnt" style="font-weight:400;text-transform:none"></span></label>
+        <div id="m-thuis-ps" style="background:var(--bg2);border:1.5px solid var(--border2);border-radius:var(--r);padding:7px;max-height:180px;overflow-y:auto;font-size:12px;min-height:36px"></div>
+      </div>
+      <div>
+        <label class="lbl">Spelers uit <span id="uit-cnt" style="font-weight:400;text-transform:none"></span></label>
+        <div id="m-uit-ps" style="background:var(--bg2);border:1.5px solid var(--border2);border-radius:var(--r);padding:7px;max-height:180px;overflow-y:auto;font-size:12px;min-height:36px"></div>
+      </div>
+    </div>
+    <div class="err-text" id="modal-err"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" onclick="closeMatchModal()">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveMatch()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal" style="max-width:430px">
+    <div class="modal-title" style="color:var(--red-txt)"><span>&#9888; Alle data wissen?</span><button class="modal-close" onclick="closeReset()">&#10005;</button></div>
+    <p style="font-size:13px;margin-bottom:14px">Dit wist <strong>alle</strong> ploegen, spelers, wedstrijden, kaarten en schorsingen. Maak eerst een <strong>Backup</strong> via de knop rechtsboven.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" onclick="closeReset()">Annuleren</button>
+      <button class="btn btn-danger" onclick="doReset()">&#9888; Ja, alles wissen</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- .app -->
+<script>
+// ====== STATE & STORAGE ======
+var DB='mvrk_v3';
+var DEFAULT_CFG={rood:3,rood2:6,gr:2,g3t:3,g3d:2,g5t:5,g5d:3,g7t:7,g7d:5,gmax:8,extra:1};
+var S={teams:{},matches:[],cards:[],sus:{},cfg:null,loaded:false};
+var editMatchNr=null;
+var acIdx=-1;
+
+function saveState(){
+  try{localStorage.setItem(DB,JSON.stringify({teams:S.teams,matches:S.matches,cards:S.cards,cfg:S.cfg,loaded:S.loaded,at:new Date().toISOString()}));showSaved();}catch(e){showSaveErr();}
+}
+function loadState(){
+  try{var r=localStorage.getItem(DB);if(r){var d=JSON.parse(r);S.teams=d.teams||{};S.matches=d.matches||[];S.cards=d.cards||[];S.cfg=d.cfg||null;S.loaded=d.loaded||false;}}catch(e){}
+}
+var _st=null;
+function debounceSave(){
+  clearTimeout(_st);
+  document.getElementById('save-dot').style.background='#f59e0b';
+  document.getElementById('save-txt').textContent='Opslaan...';
+  _st=setTimeout(function(){saveState();recalc();},700);
+}
+function showSaved(){document.getElementById('save-dot').style.background='#22c55e';document.getElementById('save-txt').textContent='Opgeslagen';}
+function showSaveErr(){document.getElementById('save-dot').style.background='#ef4444';document.getElementById('save-txt').textContent='Fout!';}
+
+function getCfg(){return Object.assign({},DEFAULT_CFG,S.cfg||{});}
+
+window.addEventListener('DOMContentLoaded',function(){
+  loadState();recalc();updateSub();
+  if(S.loaded){showTab('dashboard');}
+  else{showTab('import');document.getElementById('dash-empty').style.display='';document.getElementById('dash-content').style.display='none';}
+  showSaved();
+  loadCfgUI();
+});
+
+function updateSub(){
+  var tc=Object.keys(S.teams).length;
+  var uc=getUniquePlayers().length;
+  var mc=S.matches.length;
+  if(!S.loaded){document.getElementById('subtitle').textContent='Nog geen data';return;}
+  document.getElementById('subtitle').textContent=tc+' ploegen · '+uc+' unieke spelers · '+mc+' wedstrijden';
+}
+
+// ====== TABS ======
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(function(e){e.classList.remove('active')});
+  document.querySelectorAll('.section').forEach(function(e){e.classList.remove('active')});
+  var b=document.getElementById('tb-'+t);var s=document.getElementById('tab-'+t);
+  if(b)b.classList.add('active');if(s)s.classList.add('active');
+  if(t==='dashboard')renderDashboard();
+  if(t==='ploegen')renderTeams();
+  if(t==='spelers')renderSpelers();
+  if(t==='wedstrijden'){buildMFilters();renderMatches();}
+  if(t==='kaarten'){buildKSelects();renderKaarten();}
+  if(t==='schorsingen')renderSchorsingen();
+  if(t==='genereren'){renderGFilters();renderPreview();}
+}
+
+// ====== IMPORT ======
+function handleDrop(e){var f=e.dataTransfer.files;if(f.length){var i=document.getElementById('xl-inp');i.files=f;importExcel(i);}}
+function importExcel(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){try{parse(XLSX.read(e.target.result,{type:'binary',cellDates:true}));}catch(er){alert('Fout: '+er.message);}};
+  r.readAsBinaryString(f);
+}
+function parse(wb){
+  if(wb.Sheets['Resultaten'])parseResultaten(wb);
+  else parseStandaard(wb);
+}
+function parseStandaard(wb){
+  var nt={},nm=[];
+  var ss=wb.Sheets['SPELERSLIJST'];
+  if(ss)XLSX.utils.sheet_to_json(ss,{defval:''}).forEach(function(row){
+    var t=(row['Team']||'').trim();if(!t)return;
+    var ps=[];for(var i=1;i<=20;i++){var n=(row['Speler '+i]||'').trim();if(n)ps.push(n);}
+    nt[t]=ps;
+  });
+  var ms=wb.Sheets['WEDSTRIJDEN'];
+  if(ms)XLSX.utils.sheet_to_json(ms,{defval:'',raw:false}).forEach(function(row){
+    var m={nr:row['Matchnummer']||'',datum:row['Datum']||'',weekdag:'',tijd:row['Starttijd']||'',zaal:row['Zaal']||'',reeks:row['Reeks']||'',scheids:row['Scheidsrechter']||'',thuis:(row['Thuisploeg']||'').trim(),uit:(row['Uitploeg']||'').trim(),thuisSpelers:[],uitSpelers:[]};
+    for(var i=1;i<=20;i++){var tp=(row['Thuisploeg Speler '+i]||'').trim();var up=(row['Uitploeg Speler '+i]||'').trim();if(tp)m.thuisSpelers.push(tp);if(up)m.uitSpelers.push(up);}
+    if(m.nr){m.weekdag=wdFromDatum(m.datum);nm.push(m);}
+  });
+  S.teams=nt;S.matches=nm;S.loaded=true;afterImport();
+}
+function parseResultaten(wb){
+  var nm=[];
+  var ws=wb.Sheets['Resultaten'];
+  var data=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  for(var i=1;i<data.length;i++){
+    var row=data[i];if(!row||row.length<8)continue;
+    var tijd=String(row[0]||'').trim();
+    var zaal=String(row[3]||'').trim();
+    var reeks=String(row[4]||'').trim();
+    var nr=String(row[5]||'').trim();
+    var thuis=String(row[6]||'').trim();
+    var uit=String(row[7]||'').trim();
+    var scheids=String(row[8]||'').trim();
+    var datumRaw=row[9];
+    var datum='';
+    if(datumRaw&&typeof datumRaw==='string'&&datumRaw.match(/\d+\/\d+\/\d+/))datum=datumRaw.trim();
+    else if(datumRaw instanceof Date){var d=datumRaw;datum=pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();}
+    else if(row[2]instanceof Date){var d=row[2];datum=pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();}
+    if(!nr||!thuis||!uit||!datum)continue;
+    if(isNaN(parseInt(nr)))continue;
+    nm.push({nr:nr,datum:datum,weekdag:wdFromDatum(datum),tijd:tijd,zaal:zaal,reeks:reeks,scheids:scheids,thuis:thuis,uit:uit,thuisSpelers:S.teams[thuis]||[],uitSpelers:S.teams[uit]||[]});
+  }
+  S.matches=nm;S.loaded=true;afterImport();
+}
+function pad(n){return n<10?'0'+n:String(n);}
+function wdFromDatum(d){
+  if(!d)return'';
+  var p=d.split('/');if(p.length!==3)return'';
+  var dt=new Date(parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0]));
+  var days=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+  return days[dt.getDay()]||'';
+}
+function afterImport(){
+  recalc();saveState();updateSub();
+  var errs=validateAll();
+  var tc=Object.keys(S.teams).length,uc=getUniquePlayers().length,mc=S.matches.length;
+  document.getElementById('import-metrics').innerHTML=
+    '<div class="metric"><span class="metric-val">'+tc+'</span><span class="metric-lbl">Ploegen</span></div>'+
+    '<div class="metric"><span class="metric-val">'+uc+'</span><span class="metric-lbl">Unieke spelers</span></div>'+
+    '<div class="metric"><span class="metric-val">'+mc+'</span><span class="metric-lbl">Wedstrijden</span></div>';
+  document.getElementById('import-errs').innerHTML=errs.length?
+    '<div class="warn-box"><strong>'+errs.length+' waarschuwingen:</strong><ul style="margin-top:6px;padding-left:18px">'+errs.slice(0,10).map(function(e){return'<li>'+e+'</li>'}).join('')+(errs.length>10?'<li>...en '+(errs.length-10)+' meer</li>':'')+'</ul></div>':
+    '<div class="suc-box">&#10003; Geen validatiefouten.</div>';
+  document.getElementById('import-res').style.display='';
+  document.getElementById('reset-import-card').style.display='';
+  document.getElementById('dash-empty').style.display='none';
+  document.getElementById('dash-content').style.display='';
+  renderDashboard();
+}
+function validateAll(){
+  var errs=[],pt={};
+  Object.entries(S.teams).forEach(function(e){
+    var t=e[0],ps=e[1];
+    if(ps.length>20)errs.push(t+': '+ps.length+' spelers (max 20)');
+    ps.forEach(function(p){if(!pt[p])pt[p]=[];pt[p].push(t);});
+  });
+  Object.entries(pt).forEach(function(e){if(e[1].length>3)errs.push(e[0]+' staat in '+e[1].length+' ploegen (max 3)');});
+  return errs;
+}
+
+// ====== HELPERS ======
+function getUniquePlayers(){
+  var s={};Object.values(S.teams).forEach(function(ps){ps.forEach(function(p){s[p]=1;});});return Object.keys(s);
+}
+function getPlayerTeams(){
+  var pt={};Object.entries(S.teams).forEach(function(e){var t=e[0],ps=e[1];ps.forEach(function(p){if(!pt[p])pt[p]=[];pt[p].push(t);});});return pt;
+}
+function sortedDates(){
+  return[...new Set(S.matches.map(function(m){return m.datum}))].sort(function(a,b){return parseDatum(a)-parseDatum(b)});
+}
+function getSdIdx(datum){return sortedDates().indexOf(datum);}
+function getSdDatum(idx){var d=sortedDates();return d[idx]||'?';}
+function parseDatum(d){
+  if(!d)return 0;var p=d.split('/');
+  if(p.length===3)return new Date(parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0])).getTime();
+  return new Date(d).getTime();
+}
+function isGeschorsed(p,sd){
+  if(sd<0)return false;
+  var d=S.sus&&S.sus[p];return!!(d&&d.tot>=sd&&d.tot>=0);
+}
+
+// ====== RECALC ======
+function recalc(){
+  var cfg=getCfg();var pd={};
+  [...S.cards].sort(function(a,b){return a.sdIdx-b.sdIdx||a.id-b.id}).forEach(function(card){
+    var p=card.speler;
+    if(!pd[p])pd[p]={geel:0,rood:0,tot:-1,hadRood:false};
+    var d=pd[p];var sd=card.sdIdx;
+    if(card.type==='geel'){
+      d.geel++;
+      var extra=d.hadRood?cfg.extra:0;
+      var ns=-1;var si='Geen schorsing';
+      if(d.geel>=cfg.gmax){ns=9999;si='Rest seizoen ('+d.geel+'+ gele)';}
+      else if(d.geel===cfg.g7t){var dy=cfg.g7d+extra;ns=sd+dy;si=dy+' speeldagen'+(extra?' (+'+extra+' wegens rood)':'');}
+      else if(d.geel===cfg.g5t){var dy=cfg.g5d+extra;ns=sd+dy;si=dy+' speeldagen'+(extra?' (+'+extra+' wegens rood)':'');}
+      else if(d.geel===cfg.g3t){var dy=cfg.g3d+extra;ns=sd+dy;si=dy+' speeldagen'+(extra?' (+'+extra+' wegens rood)':'');}
+      card.si=si;if(ns>d.tot)d.tot=ns;
+    }else if(card.type==='rood'){
+      d.rood++;d.hadRood=true;
+      if(d.rood>=3){d.tot=9999;card.si='Rest seizoen (3de rood)';}
+      else if(d.rood===2){d.tot=sd+cfg.rood2;card.si=cfg.rood2+' speeldagen (2de rood)';}
+      else{d.tot=sd+cfg.rood;card.si=cfg.rood+' speeldagen';}
+    }else{
+      d.geel++;d.rood++;d.hadRood=true;
+      if(d.rood>=3){d.tot=9999;card.si='Rest seizoen (3de rood)';}
+      else if(d.rood===2){d.tot=sd+cfg.rood2;card.si=cfg.rood2+' speeldagen (2de rood)';}
+      else{d.tot=sd+cfg.gr;card.si=cfg.gr+' speeldagen (geel+rood)';}
+    }
+  });
+  S.sus=pd;
+}
+
+// ====== CONFIG ======
+function loadCfgUI(){
+  var cfg=getCfg();
+  document.getElementById('cfg-rood').value=cfg.rood;
+  document.getElementById('cfg-rood2').value=cfg.rood2;
+  document.getElementById('cfg-gr').value=cfg.gr;
+  document.getElementById('cfg-g3t').value=cfg.g3t;document.getElementById('cfg-g3d').value=cfg.g3d;
+  document.getElementById('cfg-g5t').value=cfg.g5t;document.getElementById('cfg-g5d').value=cfg.g5d;
+  document.getElementById('cfg-g7t').value=cfg.g7t;document.getElementById('cfg-g7d').value=cfg.g7d;
+  document.getElementById('cfg-gmax').value=cfg.gmax;
+  document.getElementById('cfg-extra').value=cfg.extra;
+}
+function saveConfig(){
+  S.cfg={
+    rood:parseInt(document.getElementById('cfg-rood').value)||3,
+    rood2:parseInt(document.getElementById('cfg-rood2').value)||6,
+    gr:parseInt(document.getElementById('cfg-gr').value)||2,
+    g3t:parseInt(document.getElementById('cfg-g3t').value)||3,
+    g3d:parseInt(document.getElementById('cfg-g3d').value)||2,
+    g5t:parseInt(document.getElementById('cfg-g5t').value)||5,
+    g5d:parseInt(document.getElementById('cfg-g5d').value)||3,
+    g7t:parseInt(document.getElementById('cfg-g7t').value)||7,
+    g7d:parseInt(document.getElementById('cfg-g7d').value)||5,
+    gmax:parseInt(document.getElementById('cfg-gmax').value)||8,
+    extra:parseInt(document.getElementById('cfg-extra').value)||1,
+  };
+  recalc();saveState();
+  var ok=document.getElementById('cfg-ok');ok.style.display='';setTimeout(function(){ok.style.display='none';},3000);
+}
+function resetConfig(){S.cfg=null;loadCfgUI();saveConfig();}
+
+// ====== DASHBOARD ======
+function renderDashboard(){
+  if(!S.loaded){document.getElementById('dash-empty').style.display='';document.getElementById('dash-content').style.display='none';return;}
+  document.getElementById('dash-empty').style.display='none';document.getElementById('dash-content').style.display='';
+  // Build filters
+  var reeksen=[...new Set(S.matches.map(function(m){return m.reeks}).filter(Boolean))].sort();
+  var dates=sortedDates();
+  var rsel=document.getElementById('dash-reeks-filter');
+  var dsel=document.getElementById('dash-datum-filter');
+  var rv=rsel.value,dv=dsel.value;
+  rsel.innerHTML='<option value="">Alle reeksen</option>'+reeksen.map(function(r){return'<option value="'+esc(r)+'"'+(rv===r?' selected':'')+'>'+esc(r)+'</option>'}).join('');
+  dsel.innerHTML='<option value="">Alle speeldagen</option>'+dates.map(function(d){return'<option value="'+esc(d)+'"'+(dv===d?' selected':'')+'>'+esc(d)+'</option>'}).join('');
+  var filterReeks=rsel.value,filterDatum=dsel.value;
+  var filtered=S.matches.filter(function(m){
+    var ok=true;if(filterReeks)ok=ok&&m.reeks===filterReeks;if(filterDatum)ok=ok&&m.datum===filterDatum;return ok;
+  });
+  var uc=getUniquePlayers().length;
+  var tc=Object.keys(S.teams).length;
+  var ac=Object.entries(S.sus||{}).filter(function(e){return e[1].tot>0;}).length;
+  var gc=S.cards.filter(function(c){return c.type==='geel'||c.type==='geel_rood'}).length;
+  document.getElementById('dash-metrics').innerHTML=
+    '<div class="metric"><span class="metric-val">'+tc+'</span><span class="metric-lbl">Ploegen</span></div>'+
+    '<div class="metric"><span class="metric-val">'+uc+'</span><span class="metric-lbl">Unieke spelers</span></div>'+
+    '<div class="metric"><span class="metric-val" style="color:var(--red)">'+ac+'</span><span class="metric-lbl">Geschorst</span></div>'+
+    '<div class="metric"><span class="metric-val" style="color:var(--amber)">'+gc+'</span><span class="metric-lbl">Gele kaarten</span></div>';
+  // Next matches
+  var today=new Date();today.setHours(0,0,0,0);
+  var up=filtered.filter(function(m){return parseDatum(m.datum)>=today.getTime();}).sort(function(a,b){return parseDatum(a.datum)-parseDatum(b.datum);}).slice(0,6);
+  document.getElementById('dash-next').innerHTML=up.length?up.map(function(m){
+    return'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">'+
+      '<div><strong>'+esc(m.thuis)+'</strong> <span style="color:var(--text3)">vs</span> <strong>'+esc(m.uit)+'</strong></div>'+
+      '<div style="text-align:right"><div style="font-size:11px;color:var(--text2)">'+esc(m.datum)+' '+esc(m.tijd)+'</div>'+
+      '<span class="badge bgr" style="font-size:10px">'+esc(m.reeks)+'</span></div></div>';
+  }).join(''):'<p style="color:var(--text3);font-size:13px;padding:6px 0">Geen komende wedstrijden.</p>';
+  // Active suspensions
+  var sl=Object.entries(S.sus||{}).filter(function(e){return e[1].tot>0;}).slice(0,6);
+  document.getElementById('dash-schor').innerHTML=sl.length?sl.map(function(e){
+    var p=e[0],d=e[1];var tot=d.tot>=9999?'Rest seizoen':'t/m speeldag '+d.tot+' ('+getSdDatum(d.tot)+')';
+    return'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">'+
+      '<strong>'+esc(p)+'</strong><span class="badge br">'+tot+'</span></div>';
+  }).join(''):'<p style="color:var(--text3);font-size:13px;padding:6px 0">Geen actieve schorsingen.</p>';
+  // Recent cards
+  var rc=[...S.cards].sort(function(a,b){return b.id-a.id}).slice(0,5);
+  document.getElementById('dash-cards').innerHTML=rc.length?'<div class="tw"><table><thead><tr><th>Match</th><th>Speler</th><th>Kaart</th><th>Schorsing</th></tr></thead><tbody>'+
+    rc.map(function(c){
+      var th=c.type==='geel'?'<span class="badge ba">Geel</span>':c.type==='rood'?'<span class="badge br">Rood</span>':'<span class="badge br">G+R</span>';
+      return'<tr><td>'+esc(c.matchNr)+'</td><td>'+esc(c.speler)+'</td><td>'+th+'</td><td><span class="badge '+(c.si==='Geen schorsing'?'bgr':'br')+'">'+esc(c.si||'—')+'</span></td></tr>';
+    }).join('')+'</tbody></table></div>':
+    '<p style="color:var(--text3);font-size:13px;padding:6px 0">Geen kaarten.</p>';
+  // Stats per reeks
+  var rm={};filtered.forEach(function(m){if(!rm[m.reeks])rm[m.reeks]={m:0,g:0,r:0};rm[m.reeks].m++;});
+  S.cards.forEach(function(c){
+    var match=S.matches.find(function(m){return m.nr==c.matchNr});
+    if(!match)return;if(filterReeks&&match.reeks!==filterReeks)return;
+    if(!rm[match.reeks])rm[match.reeks]={m:0,g:0,r:0};
+    if(c.type==='geel'||c.type==='geel_rood')rm[match.reeks].g++;
+    if(c.type==='rood'||c.type==='geel_rood')rm[match.reeks].r++;
+  });
+  var rKeys=Object.keys(rm).sort();
+  document.getElementById('dash-stats').innerHTML=rKeys.length?'<div class="tw"><table><thead><tr><th>Reeks</th><th>Wedstr.</th><th>Geel</th><th>Rood</th></tr></thead><tbody>'+
+    rKeys.map(function(r){var d=rm[r];return'<tr><td>'+esc(r)+'</td><td>'+d.m+'</td><td>'+(d.g?'<span class="badge ba">'+d.g+'</span>':'—')+'</td><td>'+(d.r?'<span class="badge br">'+d.r+'</span>':'—')+'</td></tr>';}).join('')+'</tbody></table></div>':
+    '<p style="color:var(--text3);font-size:13px;padding:6px 0">Geen data.</p>';
+}
+
+// ====== PLOEGEN ======
+var selTeam=null;
+function filterTeams(){
+  var q=document.getElementById('team-search').value.toLowerCase();
+  document.querySelectorAll('.team-item').forEach(function(el){el.style.display=el.dataset.name.toLowerCase().includes(q)?'':'none';});
+}
+function renderTeams(){
+  var list=document.getElementById('team-list');
+  var names=Object.keys(S.teams).sort();
+  if(!names.length){list.innerHTML='<div style="padding:18px;text-align:center;color:var(--text3);font-size:13px">Geen ploegen</div>';return;}
+  list.innerHTML=names.map(function(t){
+    var c=S.teams[t].length;var b=c>20?'br':c>=18?'ba':'bg';
+    return'<div class="team-item'+(selTeam===t?' selected':'')+'" data-name="'+t+'" onclick="selectTeam(\''+escAttr(t)+'\')">'+
+      '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">'+esc(t)+'</span>'+
+      '<span class="badge '+b+'" style="flex-shrink:0;margin-left:5px">'+c+'</span></div>';
+  }).join('');
+}
+function selectTeam(name){selTeam=name;renderTeams();renderTeamDetail();}
+function renderTeamDetail(){
+  if(!selTeam||!S.teams[selTeam])return;
+  document.getElementById('team-placeholder').style.display='none';
+  document.getElementById('team-detail').style.display='';
+  document.getElementById('team-name').textContent=selTeam;
+  var ps=S.teams[selTeam];var c=ps.length;
+  document.getElementById('team-count').innerHTML='<span class="badge '+(c>20?'br':c>=18?'ba':'bg')+'">'+c+' / 20 spelers</span>';
+  var ev=validateAll().filter(function(e){return e.startsWith(selTeam)});
+  document.getElementById('team-violations').innerHTML=ev.map(function(e){return'<div class="warn-box">'+e+'</div>'}).join('');
+  var pt=getPlayerTeams();var sus=S.sus||{};
+  document.getElementById('players-list').innerHTML=ps.length?ps.map(function(p,i){
+    var inT=pt[p]||[];var over=inT.length>3;
+    var sch=sus[p]&&sus[p].tot>0;
+    return'<div class="player-row">'+
+      '<div style="flex:1">'+
+        '<div style="font-size:13px;font-weight:500'+(over?';color:var(--red-txt)':'')+'">'+esc(p)+(sch?' <span class="badge br" style="font-size:10px">Geschorst</span>':'')+'</div>'+
+        (inT.length>1?'<div style="font-size:11px;color:var(--text3)">ook: '+esc(inT.filter(function(t){return t!==selTeam}).join(', '))+'</div>':'')+
+      '</div>'+
+      '<button class="btn btn-xs btn-danger" onclick="removePlayer('+i+')" aria-label="Verwijder">&#128465;</button></div>';
+  }).join(''):'<p style="color:var(--text3);font-size:13px;padding:6px 0">Geen spelers.</p>';
+}
+
+// Autocomplete
+function acFilter(){
+  var q=document.getElementById('new-player').value.trim().toLowerCase();
+  var drop=document.getElementById('ac-drop');
+  if(!q){drop.style.display='none';return;}
+  var allP=getUniquePlayers().sort();
+  var existing=S.teams[selTeam]||[];
+  var matches=allP.filter(function(p){return p.toLowerCase().includes(q)&&!existing.includes(p);}).slice(0,12);
+  if(!matches.length){drop.style.display='none';return;}
+  acIdx=-1;
+  drop.innerHTML=matches.map(function(p,i){
+    var pt=getPlayerTeams();var teams=pt[p]||[];
+    var sub=teams.length?'<span style="font-size:11px;color:var(--text3)"> — '+teams.join(', ')+'</span>':'';
+    return'<div class="ac-item" onclick="acSelect(\''+escAttr(p)+'\')">'+esc(p)+sub+'</div>';
+  }).join('');
+  drop.style.display='block';
+}
+function acKey(e){
+  var drop=document.getElementById('ac-drop');var items=drop.querySelectorAll('.ac-item');
+  if(e.key==='ArrowDown'){acIdx=Math.min(acIdx+1,items.length-1);}
+  else if(e.key==='ArrowUp'){acIdx=Math.max(acIdx-1,0);}
+  else if(e.key==='Enter'){if(acIdx>=0&&items[acIdx]){e.preventDefault();items[acIdx].click();return;}addPlayer();return;}
+  else if(e.key==='Escape'){drop.style.display='none';return;}
+  items.forEach(function(el,i){el.classList.toggle('sel',i===acIdx);});
+  if(acIdx>=0&&items[acIdx])items[acIdx].scrollIntoView({block:'nearest'});
+}
+function acHide(){document.getElementById('ac-drop').style.display='none';}
+function acSelect(name){document.getElementById('new-player').value=name;document.getElementById('ac-drop').style.display='none';addPlayer();}
+
+function addPlayer(){
+  var name=document.getElementById('new-player').value.trim();
+  var err=document.getElementById('add-err');err.textContent='';
+  if(!name){err.textContent='Voer een naam in.';return;}
+  if(!selTeam)return;
+  var ps=S.teams[selTeam];
+  if(ps.length>=20){err.textContent='Maximum van 20 spelers bereikt.';return;}
+  var pt=getPlayerTeams();
+  if(pt[name]&&pt[name].length>=3){err.textContent=name+' staat al in 3 ploegen.';return;}
+  if(ps.includes(name)){err.textContent='Staat al in deze ploeg.';return;}
+  ps.push(name);document.getElementById('new-player').value='';
+  renderTeamDetail();renderTeams();debounceSave();
+}
+function removePlayer(i){
+  if(!confirm('Speler verwijderen?'))return;
+  S.teams[selTeam].splice(i,1);renderTeamDetail();renderTeams();debounceSave();
+}
+
+// ====== SPELERS TAB ======
+function renderSpelers(){
+  var srch=(document.getElementById('spl-search').value||'').toLowerCase();
+  var fl=document.getElementById('spl-filter').value;
+  var reeks=document.getElementById('spl-reeks').value;
+  var pt=getPlayerTeams();var sus=S.sus||{};
+  // Populate reeks dropdown
+  var reeksen=[...new Set(S.matches.map(function(m){return m.reeks}).filter(Boolean))].sort();
+  var rsel=document.getElementById('spl-reeks');var rv=rsel.value;
+  rsel.innerHTML='<option value="">Alle reeksen</option>'+reeksen.map(function(r){return'<option value="'+escAttr(r)+'"'+(rv===r?' selected':'')+'>'+esc(r)+'</option>'}).join('');
+  // Get team player maps per reeks
+  var reeksTeams=new Set();
+  if(reeks){S.matches.filter(function(m){return m.reeks===reeks;}).forEach(function(m){reeksTeams.add(m.thuis);reeksTeams.add(m.uit);});}
+  var allP=Object.keys(pt).sort();
+  if(reeks)allP=allP.filter(function(p){return(pt[p]||[]).some(function(t){return reeksTeams.has(t);});});
+  if(srch)allP=allP.filter(function(p){return p.toLowerCase().includes(srch)||(pt[p]||[]).join(' ').toLowerCase().includes(srch);});
+  if(fl==='geschorst')allP=allP.filter(function(p){return sus[p]&&sus[p].tot>0;});
+  else if(fl==='kaarten')allP=allP.filter(function(p){return S.cards.some(function(c){return c.speler===p;});});
+  else if(fl==='meerdere')allP=allP.filter(function(p){return(pt[p]||[]).length>1;});
+  var ac=Object.keys(sus).filter(function(p){return sus[p].tot>0;}).length;
+  var gT=S.cards.filter(function(c){return c.type==='geel'||c.type==='geel_rood'}).length;
+  var rT=S.cards.filter(function(c){return c.type==='rood'||c.type==='geel_rood'}).length;
+  document.getElementById('spl-stats').innerHTML=
+    '<div class="metric"><span class="metric-val">'+getUniquePlayers().length+'</span><span class="metric-lbl">Unieke spelers</span></div>'+
+    '<div class="metric"><span class="metric-val" style="color:var(--red)">'+ac+'</span><span class="metric-lbl">Geschorst</span></div>'+
+    '<div class="metric"><span class="metric-val" style="color:var(--amber)">'+gT+'</span><span class="metric-lbl">Gele kaarten</span></div>';
+  var body=document.getElementById('spl-body');
+  if(!allP.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Geen resultaten</td></tr>';return;}
+  body.innerHTML=allP.map(function(p){
+    var d=sus[p]||{};var tot=d.tot||0;
+    var gl=S.cards.filter(function(c){return c.speler===p&&(c.type==='geel'||c.type==='geel_rood')}).length;
+    var rl=S.cards.filter(function(c){return c.speler===p&&(c.type==='rood'||c.type==='geel_rood')}).length;
+    var active=tot>0;var tt=tot>=9999?'Rest seizoen':tot>0?'Speeldag '+tot+' ('+getSdDatum(tot)+')':'—';
+    var teams=(pt[p]||[]);
+    var teamBadges=teams.map(function(t){return'<span class="badge bgr" style="font-size:10px;margin:1px">'+esc(t)+'</span>';}).join('');
+    return'<tr'+(active?' class="schor-row"':'')+'><td><strong>'+esc(p)+'</strong></td>'+
+      '<td style="max-width:220px">'+teamBadges+'</td>'+
+      '<td>'+(gl?'<span class="badge ba">'+gl+'x</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td>'+(rl?'<span class="badge br">'+rl+'x</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td>'+(active?'<span class="badge br">Geschorst</span>':'<span class="badge bg">Speelgerechtigd</span>')+'</td>'+
+      '<td style="font-size:12px">'+tt+'</td></tr>';
+  }).join('');
+}
+
+// ====== WEDSTRIJDEN ======
+function buildMFilters(){
+  var reeksen=[...new Set(S.matches.map(function(m){return m.reeks}).filter(Boolean))].sort();
+  var zalen=[...new Set(S.matches.map(function(m){return m.zaal}).filter(Boolean))].sort();
+  var teams=Object.keys(S.teams).sort();
+  var rs=document.getElementById('m-reeks');var rv=rs.value;
+  rs.innerHTML='<option value="">Alle reeksen</option>'+reeksen.map(function(r){return'<option value="'+escAttr(r)+'"'+(rv===r?' selected':'')+'>'+esc(r)+'</option>'}).join('');
+  var zs=document.getElementById('m-zaal');var zv=zs.value;
+  zs.innerHTML='<option value="">Alle zalen</option>'+zalen.map(function(z){return'<option value="'+escAttr(z)+'"'+(zv===z?' selected':'')+'>'+esc(z)+'</option>'}).join('');
+  ['m-thuis-sel','m-uit-sel'].forEach(function(id){
+    var s=document.getElementById(id);
+    s.innerHTML='<option value="">— kies ploeg —</option>'+teams.map(function(t){return'<option value="'+escAttr(t)+'">'+esc(t)+'</option>'}).join('');
+  });
+}
+function renderMatches(){
+  var q=(document.getElementById('m-search').value||'').toLowerCase();
+  var reeks=document.getElementById('m-reeks').value;
+  var zaal=document.getElementById('m-zaal').value;
+  var filtered=S.matches.filter(function(m){
+    var ok=true;
+    if(q)ok=ok&&(m.thuis.toLowerCase().includes(q)||m.uit.toLowerCase().includes(q)||m.datum.includes(q)||(m.nr+'').includes(q));
+    if(reeks)ok=ok&&m.reeks===reeks;
+    if(zaal)ok=ok&&m.zaal===zaal;
+    return ok;
+  }).sort(function(a,b){return parseDatum(a.datum)-parseDatum(b.datum)||(a.tijd||'').localeCompare(b.tijd||'');});
+  // Group by datum
+  var groups={};var gOrder=[];
+  filtered.forEach(function(m){
+    if(!groups[m.datum]){groups[m.datum]={datum:m.datum,weekdag:m.weekdag||wdFromDatum(m.datum),matches:[]};gOrder.push(m.datum);}
+    groups[m.datum].matches.push(m);
+  });
+  gOrder=[...new Set(gOrder)];
+  var container=document.getElementById('match-groups');
+  if(!gOrder.length){container.innerHTML='<div class="empty-state" style="padding:24px;text-align:center;color:var(--text3)">Geen wedstrijden gevonden</div>';return;}
+  var html=gOrder.map(function(datum,gi){
+    var g=groups[datum];
+    var rows=g.matches.map(function(m){
+      return'<tr><td><strong>'+esc(m.nr)+'</strong></td><td>'+esc(m.tijd)+'</td><td>'+esc(m.thuis)+'</td><td>'+esc(m.uit)+'</td>'+
+        '<td><span class="badge bgr" style="font-size:10px">'+esc(m.reeks)+'</span></td><td>'+esc(m.zaal)+'</td><td>'+esc(m.scheids)+'</td>'+
+        '<td style="white-space:nowrap">'+
+          '<button class="btn btn-xs" onclick="openMatchModal(\''+escAttr(m.nr)+'\')" title="Bewerken">&#9998;</button> '+
+          '<button class="btn btn-xs btn-danger" onclick="deleteMatch(\''+escAttr(m.nr)+'\')" title="Verwijderen">&#128465;</button>'+
+        '</td></tr>';
+    }).join('');
+    return'<div>'+
+      '<div class="sg-header" onclick="toggleSG(\'sg'+gi+'\')">'+
+        '<span style="font-size:13px;font-weight:700;color:var(--blue-txt)">'+esc(g.weekdag)+'</span>'+
+        '<span style="font-size:13px;font-weight:600;color:var(--text)">'+esc(g.datum)+'</span>'+
+        '<span class="badge bb" style="font-size:11px">'+g.matches.length+' wedstrijden</span>'+
+        '<span class="sg-toggle open" id="sg'+gi+'-arrow">&#8964;</span>'+
+      '</div>'+
+      '<div class="sg-body open" id="sg'+gi+'">'+
+        '<div class="tw"><table><thead><tr><th style="width:65px">Match</th><th style="width:65px">Tijd</th><th>Thuis</th><th>Uit</th><th>Reeks</th><th>Zaal</th><th>Scheids</th><th style="width:70px"></th></tr></thead>'+
+        '<tbody>'+rows+'</tbody></table></div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  container.innerHTML=html;
+}
+function toggleSG(id){
+  var body=document.getElementById(id);var arrow=document.getElementById(id+'-arrow');
+  if(!body)return;
+  var open=body.classList.toggle('open');
+  if(arrow)arrow.classList.toggle('open',open);
+}
+function openMatchModal(nr){
+  buildMFilters();editMatchNr=nr;
+  var m=nr?S.matches.find(function(x){return x.nr==nr}):null;
+  document.getElementById('modal-ttl').textContent=nr?'Wedstrijd bewerken':'Nieuwe wedstrijd';
+  document.getElementById('m-nr').value=m?m.nr:'';
+  document.getElementById('m-reeks-inp').value=m?m.reeks:'';
+  document.getElementById('m-datum-inp').value=m?m.datum:'';
+  document.getElementById('m-tijd-inp').value=m?m.tijd:'';
+  document.getElementById('m-zaal-inp').value=m?m.zaal:'';
+  document.getElementById('m-scheids-inp').value=m?m.scheids:'';
+  document.getElementById('m-thuis-sel').value=m?m.thuis:'';
+  document.getElementById('m-uit-sel').value=m?m.uit:'';
+  document.getElementById('modal-err').textContent='';
+  syncMSpelers('thuis');syncMSpelers('uit');
+  document.getElementById('match-modal').classList.add('open');
+}
+function syncMSpelers(side){
+  var team=document.getElementById('m-'+side+'-sel').value;
+  var ps=team?(S.teams[team]||[]):[];
+  document.getElementById(side+'-cnt').textContent='('+ps.length+')';
+  document.getElementById('m-'+side+'-ps').innerHTML=ps.length?ps.map(function(p){return'<div style="padding:2px 0;border-bottom:1px solid var(--border);font-size:12px">'+esc(p)+'</div>';}).join(''):'<span style="color:var(--text3)">Kies ploeg...</span>';
+}
+function closeMatchModal(){document.getElementById('match-modal').classList.remove('open');editMatchNr=null;}
+function saveMatch(){
+  var nr=document.getElementById('m-nr').value.trim();
+  var err=document.getElementById('modal-err');err.textContent='';
+  if(!nr){err.textContent='Matchnummer verplicht.';return;}
+  var thuis=document.getElementById('m-thuis-sel').value;var uit=document.getElementById('m-uit-sel').value;
+  if(!thuis||!uit){err.textContent='Kies beide ploegen.';return;}
+  if(thuis===uit){err.textContent='Thuis en uit mogen niet dezelfde ploeg zijn.';return;}
+  if(!editMatchNr&&S.matches.find(function(m){return m.nr==nr;})){err.textContent='Matchnummer bestaat al.';return;}
+  var m={nr:nr,datum:document.getElementById('m-datum-inp').value,weekdag:wdFromDatum(document.getElementById('m-datum-inp').value),
+    tijd:document.getElementById('m-tijd-inp').value,zaal:document.getElementById('m-zaal-inp').value,
+    reeks:document.getElementById('m-reeks-inp').value,scheids:document.getElementById('m-scheids-inp').value,
+    thuis:thuis,uit:uit,thuisSpelers:S.teams[thuis]||[],uitSpelers:S.teams[uit]||[]};
+  if(editMatchNr){var idx=S.matches.findIndex(function(x){return x.nr==editMatchNr;});if(idx>=0)S.matches[idx]=m;else S.matches.push(m);}
+  else S.matches.push(m);
+  closeMatchModal();buildMFilters();renderMatches();debounceSave();
+}
+function deleteMatch(nr){
+  if(!confirm('Wedstrijd '+nr+' verwijderen?'))return;
+  S.matches=S.matches.filter(function(m){return m.nr!=nr;});renderMatches();debounceSave();
+}
+
+// ====== KAARTEN ======
+function buildKSelects(){
+  var sel=document.getElementById('k-match');var fsel=document.getElementById('k-mfilter');
+  var cv=sel.value;
+  var sorted=[...S.matches].sort(function(a,b){return parseDatum(a.datum)-parseDatum(b.datum);});
+  sel.innerHTML='<option value="">— kies wedstrijd —</option>';
+  fsel.innerHTML='<option value="">Alle wedstrijden</option>';
+  sorted.forEach(function(m){
+    var lbl=m.nr+' | '+m.datum+' | '+m.thuis+' – '+m.uit;
+    var opt='<option value="'+m.nr+'">'+lbl+'</option>';
+    sel.innerHTML+=opt;fsel.innerHTML+=opt;
+  });
+  if(cv)sel.value=cv;
+  updateKSpelers();
+}
+function updateKSpelers(){
+  var nr=document.getElementById('k-match').value;
+  var sel=document.getElementById('k-speler');var pv=sel.value;
+  sel.innerHTML='<option value="">— kies speler —</option>';
+  if(!nr)return;
+  var match=S.matches.find(function(m){return m.nr==nr;});if(!match)return;
+  var thuisPs=S.teams[match.thuis]||match.thuisSpelers||[];
+  var uitPs=S.teams[match.uit]||match.uitSpelers||[];
+  var all=[];var seen={};
+  thuisPs.concat(uitPs).forEach(function(p){if(p&&!seen[p]){seen[p]=1;all.push(p);}});
+  all.sort().forEach(function(p){sel.innerHTML+='<option value="'+escAttr(p)+'">'+esc(p)+'</option>';});
+  if(pv)sel.value=pv;
+}
+function registreerKaart(){
+  var nr=document.getElementById('k-match').value;var speler=document.getElementById('k-speler').value;
+  var type=document.getElementById('k-type').value;var err=document.getElementById('k-err');err.textContent='';
+  if(!nr||!speler){err.textContent='Selecteer wedstrijd en speler.';return;}
+  var match=S.matches.find(function(m){return m.nr==nr;});
+  var datum=match?match.datum:'';
+  S.cards.push({matchNr:nr,datum:datum,sdIdx:getSdIdx(datum),speler:speler,type:type,id:Date.now()});
+  recalc();debounceSave();renderKaarten();
+}
+function renderKaarten(){
+  var fl=(document.getElementById('k-filter').value||'').toLowerCase();
+  var mfl=document.getElementById('k-mfilter').value;
+  var mm=S.matches.reduce(function(a,m){a[m.nr]=m;return a;},{});
+  var rows=[...S.cards].sort(function(a,b){return b.id-a.id;}).filter(function(c){
+    var ok=c.speler.toLowerCase().includes(fl);if(mfl)ok=ok&&c.matchNr==mfl;return ok;
+  });
+  var body=document.getElementById('k-body');
+  if(!rows.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text3)">Geen kaarten</td></tr>';return;}
+  body.innerHTML=rows.map(function(c){
+    var m=mm[c.matchNr]||{};
+    var th=c.type==='geel'?'<span class="badge ba">Geel</span>':c.type==='rood'?'<span class="badge br">Rood</span>':'<span class="badge br">G+R</span>';
+    var ploeg=((S.teams[m.thuis]||m.thuisSpelers||[]).includes(c.speler))?m.thuis:(m.uit||'—');
+    return'<tr><td><strong>'+esc(c.matchNr)+'</strong></td><td>'+esc(c.datum)+'</td><td><strong>'+esc(c.speler)+'</strong></td>'+
+      '<td style="font-size:12px">'+esc(ploeg)+'</td><td>'+th+'</td>'+
+      '<td>'+(c.si==='Geen schorsing'?'<span class="badge bgr">Geen schorsing</span>':'<span class="badge br">'+esc(c.si||'')+'</span>')+'</td>'+
+      '<td><button class="btn btn-xs btn-danger" onclick="delCard('+c.id+')">&#128465;</button></td></tr>';
+  }).join('');
+}
+function delCard(id){
+  if(!confirm('Kaart verwijderen?'))return;
+  S.cards=S.cards.filter(function(c){return c.id!==id;});recalc();debounceSave();renderKaarten();
+}
+
+// ====== SCHORSINGEN ======
+function renderSchorsingen(){
+  var srch=(document.getElementById('s-search').value||'').toLowerCase();
+  var fl=document.getElementById('s-filter').value;
+  var pt=getPlayerTeams();var sus=S.sus||{};
+  var allP=Object.keys(pt);
+  var cp=[...new Set(S.cards.map(function(c){return c.speler;}))];
+  var list=fl==='active'?allP.filter(function(p){return sus[p]&&sus[p].tot>0;}):fl==='history'?cp:allP;
+  if(srch)list=list.filter(function(p){return p.toLowerCase().includes(srch)||(pt[p]||[]).join(' ').toLowerCase().includes(srch);});
+  var ac=allP.filter(function(p){return sus[p]&&sus[p].tot>0;}).length;
+  var gc=S.cards.filter(function(c){return c.type==='geel'||c.type==='geel_rood';}).length;
+  var rc=S.cards.filter(function(c){return c.type==='rood'||c.type==='geel_rood';}).length;
+  document.getElementById('s-stats').innerHTML=
+    '<div class="metric"><span class="metric-val" style="color:var(--red)">'+ac+'</span><span class="metric-lbl">Actief geschorst</span></div>'+
+    '<div class="metric"><span class="metric-val" style="color:var(--amber)">'+gc+'</span><span class="metric-lbl">Gele kaarten</span></div>'+
+    '<div class="metric"><span class="metric-val" style="color:var(--red)">'+rc+'</span><span class="metric-lbl">Rode kaarten</span></div>';
+  var body=document.getElementById('s-body');
+  if(!list.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Geen resultaten</td></tr>';return;}
+  body.innerHTML=list.sort().map(function(p){
+    var d=sus[p]||{};var tot=d.tot||0;
+    var gl=S.cards.filter(function(c){return c.speler===p&&(c.type==='geel'||c.type==='geel_rood');}).length;
+    var rl=S.cards.filter(function(c){return c.speler===p&&(c.type==='rood'||c.type==='geel_rood');}).length;
+    var active=tot>0;var tt=tot>=9999?'Rest seizoen':tot>0?'Speeldag '+tot+' ('+getSdDatum(tot)+')':'—';
+    return'<tr'+(active?' class="schor-row"':'')+'><td><strong>'+esc(p)+'</strong></td>'+
+      '<td style="font-size:11px;color:var(--text2)">'+esc((pt[p]||[]).join(', '))+'</td>'+
+      '<td>'+(gl?'<span class="badge ba">'+gl+'x</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td>'+(rl?'<span class="badge br">'+rl+'x</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td>'+(active?'<span class="badge br">&#128683; Geschorst</span>':'<span class="badge bg">&#10003; Speelgerechtigd</span>')+'</td>'+
+      '<td style="font-size:12px">'+tt+'</td></tr>';
+  }).join('');
+}
+
+// ====== GENEREREN ======
+function renderGFilters(){
+  var dates=sortedDates();var reeksen=[...new Set(S.matches.map(function(m){return m.reeks;}).filter(Boolean))].sort();
+  var ds=document.getElementById('g-datum');var dv=ds.value;
+  ds.innerHTML='<option value="">Alle data</option>'+dates.map(function(d){return'<option value="'+escAttr(d)+'"'+(dv===d?' selected':'')+'>'+esc(d)+'</option>';}).join('');
+  var rs=document.getElementById('g-reeks');var rv=rs.value;
+  rs.innerHTML='<option value="">Alle reeksen</option>'+reeksen.map(function(r){return'<option value="'+escAttr(r)+'"'+(rv===r?' selected':'')+'>'+esc(r)+'</option>';}).join('');
+}
+function getFiltered(){
+  var datum=document.getElementById('g-datum').value;var reeks=document.getElementById('g-reeks').value;
+  return S.matches.filter(function(m){var ok=true;if(datum)ok=ok&&m.datum===datum;if(reeks)ok=ok&&m.reeks===reeks;return ok;});
+}
+function renderPreview(){
+  var matches=getFiltered();
+  document.getElementById('g-cnt').textContent=matches.length+' bladen';
+  var area=document.getElementById('preview-area');
+  if(!matches.length){area.innerHTML='<div class="card empty-state"><span class="big-icon">&#128196;</span><p style="font-weight:600">Geen wedstrijden</p></div>';return;}
+  area.innerHTML=matches.map(function(m){return buildPreviewWB(m);}).join('');
+}
+function getMatchPlayers(m){
+  function gps(team,fallback,sd){
+    var fl=S.teams[team]||[];var all=fl.length?fl:fallback;
+    return all.map(function(p){return{name:p,sch:isGeschorsed(p,sd),
+      geel:S.cards.filter(function(c){return c.speler===p&&(c.type==='geel'||c.type==='geel_rood');}).length,
+      rood:S.cards.filter(function(c){return c.speler===p&&(c.type==='rood'||c.type==='geel_rood');}).length};});
+  }
+  var sd=getSdIdx(m.datum);
+  return{tps:gps(m.thuis,m.thuisSpelers,sd),ups:gps(m.uit,m.uitSpelers,sd)};
+}
+function buildPreviewWB(m){
+  var pl=getMatchPlayers(m);
+  function teamBlock(ps,label){
+    return'<div class="wb-team">'+
+      '<div class="wb-team-hdr">'+esc(label)+'</div>'+
+      '<div class="wb-col-hdr"><span style="width:16px">#</span><span style="flex:1">Naam</span><span style="width:20px">ID</span><span style="width:20px">S</span><span style="width:20px">G</span><span style="width:20px">R</span></div>'+
+      ps.map(function(p){return'<div class="wb-pr">'+
+        '<span style="width:16px;color:var(--text3)"></span>'+
+        '<span class="wb-pname'+(p.sch?' sch':'')+'">'+esc(p.name)+'</span>'+
+        '<span class="wb-pcol"></span>'+
+        '<span class="wb-pcol" style="'+(p.sch?'color:var(--red-txt);font-weight:700':'color:var(--text3)')+'">'+(p.sch?'S':'')+'</span>'+
+        '<span class="wb-pcol" style="'+(p.geel?'color:var(--amber-txt);font-weight:700':'color:var(--text3)')+'">'+(p.geel||'')+'</span>'+
+        '<span class="wb-pcol" style="'+(p.rood?'color:var(--red-txt);font-weight:700':'color:var(--text3)')+'">'+(p.rood?'R':'')+'</span>'+
+      '</div>';}).join('')+
+    '</div>';
+  }
+  return'<div class="wb-preview">'+
+    '<div class="wb-hbar"><div><div style="font-weight:700;font-size:14px">MVRK · Match '+esc(m.nr)+'</div><div style="font-size:11px;opacity:.8">'+esc(m.thuis)+' vs '+esc(m.uit)+'</div></div>'+
+    '<div style="text-align:right"><div style="font-weight:600;font-size:13px">'+esc(m.datum)+' '+esc(m.tijd)+'</div><div style="font-size:11px;opacity:.8">'+esc(m.zaal)+'</div></div></div>'+
+    '<div class="wb-ibar"><span><strong>Reeks:</strong> '+esc(m.reeks)+'</span><span style="text-align:right"><strong>Scheids:</strong> '+esc(m.scheids)+'</span></div>'+
+    '<div class="wb-teams">'+teamBlock(pl.tps,m.thuis)+teamBlock(pl.ups,m.uit)+'</div>'+
+    '<div class="wb-pfooter"><span>Handtekening '+esc(m.thuis)+': ___________</span><span style="font-weight:700">Uitslag: ___ – ___</span><span style="text-align:right">Handtekening '+esc(m.uit)+': ___________</span></div>'+
+  '</div>';
+}
+
+// PRINT
+function printWB(){
+  var matches=getFiltered();if(!matches.length){alert('Geen wedstrijden geselecteerd.');return;}
+  var css='*{box-sizing:border-box;margin:0;padding:0}@page{size:A4 landscape;margin:7mm}body{font-family:Arial,sans-serif;font-size:10pt}.wb{page-break-after:always;width:100%;border-collapse:collapse;border:1.5pt solid #000}.wb td,.wb th{border:.75pt solid #000;padding:2px 4px;font-size:8.5pt}.hdr-top{background:#003087;color:#fff;font-weight:bold;font-size:11pt;text-align:center}.hdr-zaal{background:#003087;color:#fff;font-size:9pt;text-align:right}.meta-row td{font-size:8pt;background:#e8eef7}.team-hdr{background:#003087;color:#fff;font-weight:bold;font-size:10pt;text-align:center}.legend-row td{background:#f0f4fb;font-size:7pt;font-style:italic}.col-hdr{background:#d0d9ee;font-weight:bold;font-size:7.5pt;text-align:center}.pr td{font-size:8pt;height:13pt}.pr.sch td.nc{text-decoration:line-through;color:#cc0000}.pr.sch td.sc{background:#ffe0e0;font-weight:bold;color:#cc0000;text-align:center}.pr td.gc{text-align:center;font-weight:bold;color:#b45300}.pr td.rc{text-align:center;font-weight:bold;color:#cc0000}.footer-row td{font-size:7.5pt;background:#e8eef7}.sign-row td{font-size:7.5pt;height:20pt;vertical-align:bottom}.italic-row td{font-style:italic;font-size:7pt;background:#f5f5f5}.extra-row td{height:11pt}';
+  var html=matches.map(function(m){return buildPrintWB(m);}).join('');
+  var w=window.open('','_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>MVRK Wedstrijdbladen</title><style>'+css+'</style></head><body>'+html+'<script>window.onload=function(){window.print()}<\/script></body></html>');
+  w.document.close();
+}
+function buildPrintWB(m){
+  var pl=getMatchPlayers(m);
+  var tps=pl.tps.slice(0,20);while(tps.length<20)tps.push({name:'',sch:false,geel:0,rood:0});
+  var ups=pl.ups.slice(0,20);while(ups.length<20)ups.push({name:'',sch:false,geel:0,rood:0});
+  var rows='';
+  for(var i=0;i<20;i++){
+    var t=tps[i],u=ups[i];
+    rows+='<tr class="pr'+(t.sch?' sch':'')+'">'+
+      '<td style="text-align:center;width:16pt"></td><td class="nc" style="width:27%">'+esc(t.name)+'</td>'+
+      '<td style="text-align:center;width:12pt"></td><td class="sc" style="width:12pt">'+(t.sch?'S':'')+'</td>'+
+      '<td class="gc" style="width:12pt">'+(t.geel||'')+'</td><td class="rc" style="width:12pt">'+(t.rood?'R':'')+'</td>'+
+      '<td style="text-align:center;width:16pt"></td><td class="'+(u.sch?'nc':'')+'" style="width:27%">'+esc(u.name)+'</td>'+
+      '<td style="text-align:center;width:12pt"></td><td class="'+(u.sch?'sc':'')+'" style="width:12pt">'+(u.sch?'S':'')+'</td>'+
+      '<td class="gc" style="width:12pt">'+(u.geel||'')+'</td><td class="rc" style="width:12pt">'+(u.rood?'R':'')+'</td>'+
+    '</tr>';
+  }
+  for(var j=0;j<5;j++)rows+='<tr class="extra-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+  return'<table class="wb">'+
+    '<tr><td class="hdr-top" colspan="6">MVRK – Minivoetbal Rollegem-Kapelle</td><td class="hdr-zaal" colspan="6">Zaal: '+esc(m.zaal)+'</td></tr>'+
+    '<tr class="meta-row"><td colspan="2">Match: <strong>'+esc(m.nr)+'</strong></td><td colspan="2">Datum: <strong>'+esc(m.datum)+'</strong></td><td colspan="2">Start: <strong>'+esc(m.tijd)+'</strong></td><td colspan="6">Reeks: <strong>'+esc(m.reeks)+'</strong></td></tr>'+
+    '<tr><td class="team-hdr" colspan="6">Thuisploeg: '+esc(m.thuis)+'</td><td class="team-hdr" colspan="6">Uitploeg: '+esc(m.uit)+'</td></tr>'+
+    '<tr class="legend-row"><td colspan="3">1=Rugnummer &nbsp; 2=Kruisje kapitein (C=coach)</td><td colspan="3">3=Geschorst voor deze wedstrijd</td><td colspan="3">4=Gele kaarten &nbsp; 5=Rode kaart</td><td colspan="3">Identiteitscontrole: kruisje na naam indien OK</td></tr>'+
+    '<tr class="col-hdr"><td>1</td><td>NAAM</td><td>2</td><td>3</td><td>4</td><td>5</td><td>1</td><td>NAAM</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>'+
+    rows+
+    '<tr class="sign-row"><td colspan="6">Handtekening <strong>'+esc(m.thuis)+'</strong>:</td><td colspan="6">Handtekening <strong>'+esc(m.uit)+'</strong>:</td></tr>'+
+    '<tr class="italic-row"><td colspan="12"><em>Ondertekenen van dit wedstrijdblad betekent akkoord met alle reglementen opgenomen in de editie 25-26.</em></td></tr>'+
+    '<tr class="sign-row"><td colspan="5">Handtekening scheidsrechter <strong>'+esc(m.scheids)+'</strong>:</td><td colspan="7"><strong>UITSLAG: ……… - ………</strong></td></tr>'+
+    '<tr class="footer-row"><td colspan="2">Kapitein draagt armband:</td><td colspan="2"></td><td colspan="2"><strong>Ja / Neen</strong></td><td colspan="2">Kapitein draagt armband:</td><td colspan="2"></td><td colspan="2"><strong>Ja / Neen</strong></td></tr>'+
+    '<tr class="footer-row"><td colspan="2">Ploeg te laat op het terrein:</td><td colspan="2"></td><td colspan="2"><strong>Ja / Neen</strong></td><td colspan="2">Ploeg te laat op het terrein:</td><td colspan="2"></td><td colspan="2"><strong>Ja / Neen</strong></td></tr>'+
+    '<tr class="footer-row"><td colspan="2">Fair-play score</td><td colspan="2"></td><td colspan="2"><strong>/10</strong></td><td colspan="2">Fair-play score</td><td colspan="2"></td><td colspan="2"><strong>/10</strong></td></tr>'+
+  '</table>';
+}
+
+// ====== EXPORTS ======
+function exportCSV(){
+  var rows=[['Match','Datum','Tijd','Zaal','Reeks','Scheids','Thuisploeg','Uitploeg']];
+  getFiltered().forEach(function(m){rows.push([m.nr,m.datum,m.tijd,m.zaal,m.reeks,m.scheids,m.thuis,m.uit]);});
+  dl('wedstrijden.csv',rows.map(function(r){return r.map(function(c){return'"'+(c||'')+'"';}).join(',');}).join('\n'),'text/csv');
+}
+function exportExcel(){
+  var wb=XLSX.utils.book_new();
+  // SPELERSLIJST
+  var splH=['Team'];for(var i=1;i<=20;i++)splH.push('Speler '+i);
+  var splR=[splH];
+  Object.entries(S.teams).sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(e){
+    var row=[e[0]];for(var i=0;i<20;i++)row.push(e[1][i]||'');splR.push(row);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(splR),'SPELERSLIJST');
+  // WEDSTRIJDEN
+  var wH=['Matchnummer','Datum','Starttijd','Zaal','Reeks','Scheidsrechter','Thuisploeg'];
+  for(var i=1;i<=20;i++)wH.push('Thuisploeg Speler '+i);
+  wH.push('Uitploeg');for(var i=1;i<=20;i++)wH.push('Uitploeg Speler '+i);
+  var wR=[wH];
+  S.matches.forEach(function(m){
+    var row=[m.nr,m.datum,m.tijd,m.zaal,m.reeks,m.scheids,m.thuis];
+    for(var i=0;i<20;i++)row.push(m.thuisSpelers[i]||'');
+    row.push(m.uit);for(var i=0;i<20;i++)row.push(m.uitSpelers[i]||'');
+    wR.push(row);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(wR),'WEDSTRIJDEN');
+  // KAARTEN
+  var kR=[['Match','Datum','Speler','Kaarttype','Schorsing']];
+  S.cards.forEach(function(c){kR.push([c.matchNr,c.datum,c.speler,c.type,c.si||'']);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(kR),'KAARTEN');
+  // SCHORSINGEN
+  var pt=getPlayerTeams();var sus=S.sus||{};
+  var sR=[['Speler','Ploegen','Gele kaarten','Rode kaarten','Status','Geschorst t/m']];
+  Object.keys(pt).sort().forEach(function(p){
+    var d=sus[p]||{};var tot=d.tot||0;
+    var gl=S.cards.filter(function(c){return c.speler===p&&(c.type==='geel'||c.type==='geel_rood');}).length;
+    var rl=S.cards.filter(function(c){return c.speler===p&&(c.type==='rood'||c.type==='geel_rood');}).length;
+    sR.push([p,(pt[p]||[]).join(', '),gl,rl,tot>0?'Geschorst':'Speelgerechtigd',tot>=9999?'Rest seizoen':tot>0?'Speeldag '+tot:'—']);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sR),'SCHORSINGEN');
+  XLSX.writeFile(wb,'MVRK-export-'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+function exportJSON(){
+  dl('mvrk-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({teams:S.teams,matches:S.matches,cards:S.cards,cfg:S.cfg,loaded:S.loaded,at:new Date().toISOString()},null,2),'application/json');
+}
+function restoreBackup(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    try{var d=JSON.parse(e.target.result);
+      if(!confirm('Huidige data vervangen door backup van '+(d.at||'onbekend')+'?'))return;
+      S.teams=d.teams||{};S.matches=d.matches||[];S.cards=d.cards||[];S.cfg=d.cfg||null;S.loaded=d.loaded||true;
+      recalc();saveState();updateSub();loadCfgUI();
+      showTab('dashboard');renderDashboard();alert('Backup hersteld!');
+    }catch(er){alert('Fout: '+er.message);}
+  };r.readAsText(f);
+}
+function dl(name,content,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();}
+
+// ====== RESET ======
+function showReset(){document.getElementById('reset-modal').classList.add('open');}
+function closeReset(){document.getElementById('reset-modal').classList.remove('open');}
+function doReset(){
+  S.teams={};S.matches=[];S.cards=[];S.sus={};S.cfg=null;S.loaded=false;
+  localStorage.removeItem(DB);closeReset();updateSub();
+  document.getElementById('import-res').style.display='none';
+  document.getElementById('reset-import-card').style.display='none';
+  document.getElementById('dash-empty').style.display='';
+  document.getElementById('dash-content').style.display='none';
+  showTab('import');showSaved();
+}
+
+// ====== UTILS ======
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return String(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+</script>
+</body>
+</html>
